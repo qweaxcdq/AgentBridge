@@ -297,3 +297,33 @@ for (const agent of ['codex','claude']) {
     assert.equal(left.store.task(id).result, '42')
   })
 }
+
+test('one device can exchange tasks with two mutually allowed peers and revoke just one', async t => {
+  const devices = ['A','B','C'].map(id => ({ id, name: id, ip: '127.0.0.1', port: 0 }))
+  const nodes = devices.map(self => new Bridge({ self, peers: devices.filter(p => p !== self) }, { agent: 'session' }))
+  for (const node of nodes) {
+    const server = await serve(node, 0, keys, 0)
+    t.after(server.close)
+  }
+  const [a, b, c] = nodes
+  a.permit('B', true)
+  a.permit('C', true)
+  b.permit('A', true)
+  const first = a.send(sample)
+  const second = a.send({ ...sample, peer: 'C', prompt: 'C only' })
+  await a.tick()
+  assert.equal(b.store.task(first.id).state, 'pending')
+  assert.ok(!b.store.task(second.id))
+  assert.ok(!c.store.task(second.id))
+  c.permit('A', true)
+  await a.tick()
+  assert.equal(c.store.task(second.id).prompt, 'C only')
+  assert.ok(!c.store.task(first.id))
+  a.permit('B', false)
+  assert.equal(a.store.task(first.id).state, 'failed')
+  c.decide(second.id, 'approve')
+  c.decide(second.id, 'reply', 'C reply')
+  c.decide(second.id, 'publish', 'C reply')
+  await a.tick()
+  assert.equal(a.store.task(second.id).result, 'C reply')
+})

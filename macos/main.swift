@@ -1,7 +1,7 @@
 import Cocoa
 import WebKit
 
-final class Launcher: NSObject, NSApplicationDelegate, WKUIDelegate {
+final class Launcher: NSObject, NSApplicationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var server = Process()
     var window: NSWindow!
 
@@ -16,14 +16,30 @@ final class Launcher: NSObject, NSApplicationDelegate, WKUIDelegate {
             edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key)
         }
         NSApp.mainMenu = menu
+        NSApp.activate(ignoringOtherApps: true)
+        let choice = NSAlert()
+        choice.messageText = "AgentBridge 시작하기"
+        choice.informativeText = "로컬 데모는 이 Mac에서 예시 응답을 주고받습니다. 종료하면 기록이 사라집니다.\n\nTailscale은 허용한 기기와 연결하고 작업을 이 Mac에 저장합니다. AI 작업에는 로그인된 Codex CLI가 필요하며 사용량이 차감될 수 있습니다."
+        choice.addButton(withTitle: "로컬 데모")
+        choice.addButton(withTitle: "Tailscale 연결")
+        choice.addButton(withTitle: "취소").keyEquivalent = "\u{1b}"
+        let selection = choice.runModal()
+        guard selection == .alertFirstButtonReturn || selection == .alertSecondButtonReturn else {
+            NSApp.terminate(nil)
+            return
+        }
+        let live = selection == .alertSecondButtonReturn
         do {
-            let url = try start()
-            let view = WKWebView()
+            let url = try start(live: live)
+            let config = WKWebViewConfiguration()
+            config.websiteDataStore = .nonPersistent()
+            config.userContentController.add(self, name: "savePatch")
+            let view = WKWebView(frame: .zero, configuration: config)
             view.uiDelegate = self
             window = NSWindow(contentRect: NSMakeRect(0, 0, 1120, 760),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            window.title = "AgentBridge · 로컬 데모"
+            window.title = live ? "AgentBridge · Tailscale" : "AgentBridge · 로컬 데모"
             window.contentView = view
             window.center()
             window.makeKeyAndOrderFront(nil)
@@ -35,18 +51,30 @@ final class Launcher: NSObject, NSApplicationDelegate, WKUIDelegate {
         }
     }
 
-    func start() throws -> URL {
+    func start(live: Bool) throws -> URL {
         let bundle = Bundle.main
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = [bundle.executableURL!.deletingLastPathComponent().path, home.path + "/.local/bin",
+                       "/opt/homebrew/bin", "/usr/local/bin", env["PATH"] ?? "/usr/bin:/bin"].joined(separator: ":")
         for port in stride(from: 4780, through: 4800, by: 2) {
             server = Process()
+            server.environment = env
             server.executableURL = bundle.executableURL!.deletingLastPathComponent().appendingPathComponent("node")
-            server.arguments = [bundle.resourceURL!.appendingPathComponent("AgentBridge/bridge.mjs").path, "demo", "--ui", String(port)]
+            server.arguments = [bundle.resourceURL!.appendingPathComponent("AgentBridge/bridge.mjs").path, live ? "start" : "demo", "--ui", String(port)]
             let output = Pipe(), errors = Pipe()
             server.standardOutput = output
             server.standardError = errors
             try server.run()
             // The CLI writes stdout only after both listeners and the first exchange are ready.
             if !output.fileHandleForReading.availableData.isEmpty {
+                if live {
+                    let file = home.appendingPathComponent(".agentbridge/AgentBridge-\(port).webloc")
+                    let shortcut = try PropertyListDecoder().decode([String:String].self, from: Data(contentsOf: file))
+                    guard let address = shortcut["URL"], address.hasPrefix("http://127.0.0.1:\(port)/#"),
+                          let url = URL(string: address) else { throw URLError(.badURL) }
+                    return url
+                }
                 return URL(string: "http://127.0.0.1:\(port)/")!
             }
             let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
@@ -70,6 +98,25 @@ final class Launcher: NSObject, NSApplicationDelegate, WKUIDelegate {
         alert.addButton(withTitle: "확인")
         alert.addButton(withTitle: "취소")
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == "127.0.0.1",
+              let patch = message.body as? String else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "AgentBridge.patch"
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url else { return }
+            do { try patch.write(to: url, atomically: true, encoding: .utf8) }
+            catch { NSAlert(error: error).runModal() }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

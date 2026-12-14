@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AgentBridge — Mac에서 두 에이전트의 작업 주고받기</title>
-<meta name="description" content="한 대의 Mac에서 Atlas와 Nova 사이의 요청, 승인, 결과 확인을 체험하세요. Apple Silicon용 로컬 데모와 사용법을 제공합니다.">
+<meta name="description" content="Mac에서 로컬 데모를 체험하거나 Tailscale로 동료와 연결하세요. 목표를 나눠 작업하고 결과와 Git 패치를 확인하세요.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#103c36;background:#fafbf7;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
@@ -48,25 +48,27 @@ footer{font-size:14px}
 <main>
 <section class="hero">
 <div>
-<span class="label">MACOS DEMO · V0.1.0</span>
-<h1>한 대의 Mac에서<br>두 에이전트가<br>일을 주고받아요</h1>
-<p>Atlas에서 요청을 승인하고 Nova에서 결과를 확인하세요. AI 로그인이나 Node.js 설치 없이 두 작업함을 오갈 수 있습니다.</p>
-<a class="button" href="https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.1.0/AgentBridge-0.1.0-macOS-arm64.zip">Mac 앱 다운로드 <span aria-hidden="true">↓</span></a>
+<span class="label">MACOS · V0.2.0</span>
+<h1>두 Mac에서<br>하나의 목표를<br>나눠 작업하세요</h1>
+<p>Tailscale로 동료의 Mac과 연결해 작업을 나누고, 결과를 글이나 Git 패치로 받아 보세요. 혼자서도 로컬 데모로 전 과정을 체험할 수 있습니다.</p>
+<a class="button" href="https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.2.0/AgentBridge-0.2.0-macOS-arm64.zip">Mac 앱 다운로드 <span aria-hidden="true">↓</span></a>
 <small>Apple Silicon · macOS 14 이상 · ZIP 35 MB</small>
 <small>Apple 공증을 받지 않아 실행이 차단될 수 있습니다.</small>
 </div>
-<figure><img src="demo.png" alt="Atlas 작업함에 Nova의 로그인 API 테스트 요청이 승인 대기로 표시된 화면"></figure>
+<figure><img src="demo.png" alt="Atlas와 Nova가 로그인 예제의 화면과 서버 코드를 나눠 수정한 결과"></figure>
 </section>
 <section id="guide">
-<h2>첫 작업을 주고받는 방법</h2>
+<h2>두 Mac 연결하기</h2>
 <ol>
-<li><h3>앱 열기</h3><p>ZIP을 풀고 AgentBridge.app을 더블클릭하세요. 두 노드가 연결되면 Atlas 작업함이 열립니다.</p></li>
-<li><h3>Atlas에서 승인하기</h3><p>받은 작업에서 ‘샘플 프로젝트’를 선택하고 <strong>승인하고 실행</strong>을 누르세요. 데모는 요청 문장을 그대로 돌려줍니다.</p></li>
-<li><h3>Nova에서 결과 보기</h3><p>상단의 <strong>Nova 화면 열기</strong>를 누르고 보낸 작업에서 결과를 확인하세요. 직접 요청을 만들려면 <strong>작업 보내기</strong>를 누르세요.</p></li>
+<li><h3>각자 앱 열기</h3><p>ZIP을 풀고 AgentBridge.app을 엽니다. 같은 Tailscale 네트워크에 로그인하고 <strong>Tailscale 연결</strong>을 선택하세요. AI 작업에는 로그인된 Codex CLI가 필요합니다.</p></li>
+<li><h3>서로 연결 허용하기</h3><p>양쪽에서 TCP 4782 통신을 허용하세요. <strong>기기 관리</strong>에서 상대의 이름, IP와 기기 ID를 대조한 뒤 양쪽 모두 <strong>연결 허용</strong>을 누르세요.</p></li>
+<li><h3>상대와 목표 정하기</h3><p>상단에서 상대를 고르고 <strong>협업 시작</strong>을 누르세요. 공동 목표를 적고 보낼 내용을 검토합니다. 상대가 실행과 답변을 승인하면 작업함에 결과가 도착합니다.</p></li>
 </ol>
-<details open><summary>데모 기록과 통신 방식</summary><p>Atlas와 Nova는 이 Mac 안에서 <code>POST /bridge/v1</code>으로 작업과 응답을 교환합니다. 창을 닫거나 ⌘Q로 종료하면 기록이 사라집니다. 민감한 정보는 입력하지 마세요.</p></details>
-<details><summary>다운로드 파일 확인하기</summary><p>터미널에서 <code>shasum -a 256</code> 뒤에 공백을 넣고 ZIP을 끌어 놓은 뒤 실행하세요. 아래 값과 다르면 파일을 열지 마세요.</p><code>ff9ad2b16c8559a1728db00e3c159fd063390e5c5ff6a3657031401c2d5261b6</code></details>
+<details open><summary>Mac 한 대로 먼저 체험하기</summary><p><strong>로컬 데모 → 협업 시작 → 로그인 예제 파일 두 개 수정 → 계획하고 시작하기</strong>를 선택하세요. 원문을 검토하고 <strong>확인하고 보내기</strong>를 누르세요. 완료 후 <strong>변경안 확인 → Git 패치 내려받기</strong>로 저장할 수 있습니다. 예시 응답을 사용해 AI 로그인이 필요 없으며 종료하면 기록이 사라집니다.</p></details>
+<details open><summary>여러 상대와 동시에 연결할 수 있나요?</summary><p>네. 각 상대와 서로 허용하면 목록에서 선택할 수 있습니다. 한 목표는 두 기기가 나눠 처리합니다. 내 Mac의 작업함과 실행 대기열은 여러 상대가 공유하며, 내장 AI는 한 번에 한 건씩 실행합니다.</p></details>
+<details><summary>기록과 파일은 어디에 남나요?</summary><p>기기 간 작업은 <code>POST /bridge/v1</code>으로 교환합니다. Tailscale 모드에서는 허용 목록과 작업 내용이 각 Mac의 <code>~/.agentbridge/</code>에 평문으로 저장됩니다. AI 사용량이 발생할 수 있습니다. 민감한 자료를 보내지 말고 패치는 적용 전에 검토하세요. <a href="https://github.com/qweaxcdq/AgentBridge#readme">소스 구조와 자세한 사용법</a></p></details>
+<details><summary>다운로드 파일 확인하기</summary><p>터미널에서 <code>shasum -a 256</code> 뒤에 공백을 넣고 ZIP을 끌어 놓은 뒤 실행하세요. 아래 값과 다르면 파일을 열지 마세요.</p><code>c4fd7e5bc96becf8d9a31b0997b1684f2fc4a714a00bfa2f541975c32068c974</code></details>
 </section>
 </main>
-<footer>AgentBridge · macOS 0.1.0<a href="https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.1.0">릴리스 정보 ↗</a></footer>
+<footer>AgentBridge · macOS 0.2.0<a href="https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.2.0">릴리스 정보 ↗</a></footer>
 </html>

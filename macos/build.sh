@@ -1,14 +1,14 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p dist/build
 work=$(mktemp -d dist/build.XXXXXX)
 app="$work/AgentBridge.app"
 bin="$app/Contents/MacOS"
 res="$app/Contents/Resources"
-mkdir -p "$bin" "$res"
-git archive --format=zip --prefix=AgentBridge/ a1f5f0f -o "$work/source.zip"
-unzip -q "$work/source.zip" 'AgentBridge/bridge.mjs' 'AgentBridge/lib/*' 'AgentBridge/web/*' 'AgentBridge/package.json' -d "$res"
+version=$(node -p "require('./package.json').version")
+mkdir -p "$bin" "$res/AgentBridge"
+git ls-files -z bridge.mjs package.json lib web examples/login | tar -cf - --null -T - | tar -xf - -C "$res/AgentBridge"
 cp "$(command -v node)" "$bin/node"
 cp "$(dirname "$(command -v node)")/../LICENSE" "$res/Node-LICENSE.txt"
 swiftc -module-cache-path dist/build/cache -target arm64-apple-macosx14.0 macos/main.swift -o "$bin/AgentBridge"
@@ -22,7 +22,7 @@ for size, tag in zip((16,32,64,128,256,512,1024), (b"icp4",b"icp5",b"icp6",b"ic0
     icons += chunk(tag, subprocess.check_output(["magick", sys.argv[1], "-resize", str(size), "PNG32:-"]))
 open(sys.argv[2], "wb").write(chunk(b"icns", icons))
 PYTHON
-cat > "$app/Contents/Info.plist" <<'PLIST'
+cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>AgentBridge</string>
@@ -30,13 +30,14 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>AgentBridge</string>
 <key>CFBundleIconFile</key><string>Icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict></plist>
 PLIST
 codesign --force --sign - "$bin/node"
 codesign --sign - "$app"
 codesign --verify --deep --strict "$app"
-ditto "$app" dist/AgentBridge.app
-ditto -c -k --norsrc --noextattr --keepParent "$app" dist/AgentBridge-0.1.0-macOS-arm64.zip
+if [[ -d dist/AgentBridge.app ]]; then mv dist/AgentBridge.app "$work/previous.app"; fi
+mv "$app" dist/AgentBridge.app
+ditto -c -k --norsrc --noextattr --keepParent dist/AgentBridge.app "dist/AgentBridge-$version-macOS-arm64.zip"

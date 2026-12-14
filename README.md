@@ -2,21 +2,35 @@
 
 각 컴퓨터가 작업을 보내면서 동시에 받을 수 있는 로컬 작업함입니다. 같은 프로그램을 양쪽에서 실행합니다. 별도 VPS와 SSH 계정은 필요 없습니다. 0.2.0부터 두 기기가 목표 하나를 분담하고 텍스트 또는 Git 패치를 만들 수 있습니다.
 
-## Mac 앱으로 먼저 체험하기
+## Mac 앱 0.2.0
 
-[**AgentBridge.app 다운로드 · 0.1.0**](https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.1.0/AgentBridge-0.1.0-macOS-arm64.zip) · [소개와 사용법](https://qweaxcdq.github.io/AgentBridge/) · [릴리스 정보](https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.1.0)
+[**AgentBridge.app 다운로드**](https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.2.0/AgentBridge-0.2.0-macOS-arm64.zip) · [소개와 사용법](https://qweaxcdq.github.io/AgentBridge/) · [릴리스 정보](https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.2.0)
 
-Apple Silicon과 macOS 14 이상에서 동작하는 로컬 데모입니다. Node.js가 들어 있으며 Apple 공증을 받지 않아 실행이 차단될 수 있습니다.
+Apple Silicon · macOS 14 이상 · Node.js 내장. 로컬 서명만 되어 있어 Apple 공증 확인 단계에서 실행이 차단될 수 있습니다. 0.1.0 사용자는 기존 앱을 종료한 뒤 새 ZIP을 풀고 앱을 교체하세요.
 
-1. ZIP을 풀고 **AgentBridge.app**을 더블클릭합니다.
-2. Atlas에서 **샘플 프로젝트 → 승인하고 실행**을 누릅니다.
-3. **Nova 화면 열기 → 보낸 작업**에서 결과를 확인합니다. 데모는 요청한 문장을 그대로 돌려줍니다.
+앱을 열면 **로컬 데모**와 **Tailscale 연결** 중 하나를 선택합니다. 창을 닫거나 ⌘Q로 종료한 뒤 다시 열면 모드를 바꿀 수 있습니다.
 
-창을 닫거나 ⌘Q로 종료하면 데모 기록이 사라집니다. 실제 두 기기 연결과 목표 분담은 아래 0.2.0 소스 실행 안내를 참고하세요.
+| | 로컬 데모 | Tailscale 연결 |
+| --- | --- | --- |
+| 상대 | 이 Mac의 Atlas와 Nova | 같은 tailnet에서 서로 허용한 기기 |
+| 실행 | 준비된 예시 응답, 로그인 불필요 | 이 Mac의 Codex CLI, 계정 사용량 발생 가능 |
+| 기록 | 종료 시 삭제 | 이 Mac의 `~/.agentbridge/`에 평문 저장 |
+| 파일 협업 | 로그인 예제 두 파일 | 예제 또는 직접 고른 소스 두 파일 |
 
-![Atlas에서 Nova의 작업 요청을 확인하는 화면](docs/demo.png)
+**먼저 체험하기** — 로컬 데모에서 **협업 시작 → 로그인 예제 파일 두 개 수정 → 계획하고 시작하기**를 선택합니다. 상대에게 보낼 내용을 읽고 **확인하고 보내기**를 누릅니다. 완료되면 **변경안 확인 → Git 패치 내려받기**로 패치를 저장합니다. 원본은 그대로 남습니다.
 
-## 한 컴퓨터에서 바로 체험하기
+![Atlas와 Nova가 로그인 예제 두 파일을 나눠 수정한 결과](docs/demo.png)
+
+### 앱에서 실제 기기와 연결하기
+
+1. 양쪽 Mac에서 Tailscale에 로그인하고 서로의 TCP 4782 접근을 허용합니다. AI 작업을 할 기기마다 Codex CLI를 설치하고 로그인합니다. 앱은 `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`과 앱 실행 환경의 PATH를 확인합니다. 터미널에서만 설정한 nvm 경로는 Finder에 전달되지 않을 수 있습니다.
+2. 각자 **Tailscale 연결 → 기기 관리**에서 상대의 이름, IP, 기기 ID를 대조하고 **연결 허용**을 누릅니다. 기존 CLI가 같은 기기에서 Tailscale 모드로 실행 중이면 먼저 종료하세요. 앱과 CLI는 허용 목록과 작업 기록을 공유합니다.
+3. 상단에서 상대를 고르고 **작업 보내기** 또는 **협업 시작**을 선택합니다. 수신자는 요청을 검토해 실행을 승인하고, 결과 초안을 확인한 뒤 전송합니다. 파일 협업은 상대에게 전달할 원문을 먼저 보여 줍니다.
+4. 다른 상대도 양쪽에서 허용하면 목록에 추가됩니다. 예를 들어 A가 B와 C를 각각 허용해도 B와 C가 자동으로 연결되지는 않습니다. 협업 하나에는 내 기기와 선택한 상대 한 대가 참여합니다. 상대 선택은 새 요청의 기본 수신자를 정하며 작업함 전체를 필터링하지 않습니다.
+
+기기별 작업함과 내장 AI 실행 대기열은 여러 상대가 공유합니다. 한 기기에서 한 번에 한 건을 실행합니다. 상대별로 저장소나 AI 프로세스가 따로 생기지는 않습니다. **기기 관리 → 허용 해제**로 특정 상대와의 교환을 중지할 수 있습니다.
+
+## 소스에서 로컬 데모 실행하기
 
 [Node.js](https://nodejs.org/) 22.13 이상이 필요합니다. 외부 npm 패키지는 없습니다. 압축을 풀고 `bridge.mjs`가 있는 폴더에서 실행하세요.
 
@@ -67,7 +81,7 @@ node bridge.mjs demo --agent codex
 node bridge.mjs demo --agent codex --both --ui 4894
 ```
 
-## Tailscale로 두 컴퓨터 연결하기
+## CLI에서 Tailscale로 두 컴퓨터 연결하기
 
 1. 각자 [Tailscale](https://tailscale.com/download)을 설치하고 같은 tailnet에 서로 다른 계정으로 참여합니다. `tailscale status --json`에서 두 기기가 보여야 합니다. macOS에서는 표준 설치 경로의 앱 내 CLI도 인식합니다.
 2. 신뢰하는 두 기기 사이에 TCP **4782**를 양방향 허용합니다. [Tailscale 정책 예시](https://tailscale.com/docs/reference/examples/grants)를 참고하세요. 기존 전체 허용 정책을 그대로 두면 다른 포트도 계속 허용됩니다. 공유기 포트 포워딩과 Funnel은 필요 없습니다.
@@ -131,6 +145,27 @@ node bridge.mjs start --agent session --thread "세션-UUID"
 ```
 
 수신을 승인하면 Bridge가 `codex queue --thread … --message … --resume`으로 작업 ID와 수신함 확인 안내만 보냅니다. 에이전트는 `bridge_inbox`로 원문을 받고 `bridge_reply`로 초안을 제출합니다. CLI가 메시지 등록에 성공해도 세션 재개가 실패할 수 있습니다. 이때 해당 세션에서 수신함 확인을 요청하세요. 다른 MCP 클라이언트 또는 `--thread` 없는 세션은 스스로 수신함을 조회해야 합니다.
+
+## 소스 구조와 앱 빌드
+
+| 파일 | 역할 |
+| --- | --- |
+| [macos/main.swift](macos/main.swift) · [bridge.mjs](bridge.mjs) | 시작 화면에서 선택한 모드로 내장 Node를 실행합니다. 실제 연결은 로컬 관리 주소를 앱 안에서 열고, 패치는 macOS 저장 대화상자로 내보냅니다. |
+| [lib/network.mjs](lib/network.mjs) · [lib/server.mjs](lib/server.mjs) | Tailscale 기기 목록을 갱신합니다. 기기 간에는 `POST /bridge/v1`, 로컬 화면과 MCP에는 각각 `/api`, `/tools`를 사용합니다. |
+| [lib/bridge.mjs](lib/bridge.mjs) · [lib/store.mjs](lib/store.mjs) | 허용한 상대마다 `hello`로 상태를 확인하고 `offer`로 작업을 보낸 뒤 `poll`로 결과를 조회합니다. SQLite에서 기기 ID와 작업 ID를 구분합니다. |
+| [lib/goals.mjs](lib/goals.mjs) · [lib/goal-prompts.mjs](lib/goal-prompts.mjs) | 계획과 선행 조건을 검사하고 작업 분담, 질문, 부분 재작업과 결과 통합을 진행합니다. |
+| [lib/patch.mjs](lib/patch.mjs) · [로그인 예제](examples/login) | 원본 버전과 변경 구간을 대조해 두 파일의 Git 패치를 만듭니다. |
+| [lib/agent.mjs](lib/agent.mjs) · [lib/mcp.mjs](lib/mcp.mjs) · [web/app.js](web/app.js) | 모델 실행, MCP 요청, 작업함과 승인 화면을 담당합니다. |
+
+Apple Silicon Mac에서 Git으로 복제한 저장소를 사용하세요. Swift 컴파일러, Python 3, ImageMagick과 실행 파일의 상위 설치 폴더에 LICENSE가 있는 arm64 Node.js가 필요합니다. 검증에는 nvm의 Node.js 22.22.2를 사용했습니다.
+
+```sh
+npm test
+bash macos/build.sh
+dist/AgentBridge.app/Contents/MacOS/node macos/check.mjs
+```
+
+[빌드 스크립트](macos/build.sh)는 현재 체크아웃에서 Git이 추적하는 실행 소스, 웹 화면, 로그인 예제를 묶고 [package.json](package.json)의 버전으로 앱과 ZIP을 `dist/`에 만듭니다. [번들 검사](macos/check.mjs)는 양방향 작업 교환과 연결 차단·복구를 확인합니다.
 
 ## 동작 범위와 제한
 

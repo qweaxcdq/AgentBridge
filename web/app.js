@@ -271,6 +271,8 @@ function goalDetail(pane, goal) {
         try {
           const { patch } = await api('patch', { id })
           const download = button('Git 패치 내려받기', () => {
+            const save = window.webkit?.messageHandlers?.savePatch
+            if (save) return save.postMessage(patch)
             const link = el('a')
             link.href = URL.createObjectURL(new Blob([patch], { type: 'text/x-diff' }))
             link.download = 'bridge-' + id.slice(0, 8) + '.patch'

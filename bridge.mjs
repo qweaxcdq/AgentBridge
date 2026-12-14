@@ -110,6 +110,8 @@ async function main() {
 
 main().catch(err => {
   stop()
-  console.error(err.code === 'EADDRINUSE' ? '포트가 사용 중입니다. 이전 Bridge를 종료하거나 --ui 포트를 바꾸세요.' : err.message)
+  if (err.code === 'EADDRINUSE' && err.address !== '127.0.0.1') {
+    console.error('Tailscale 수신 포트가 이미 열려 있습니다. 이 기기에서 실행 중인 Bridge를 먼저 종료하세요.')
+  } else console.error(err.code === 'EADDRINUSE' ? '포트가 사용 중입니다. 이전 Bridge를 종료하거나 --ui 포트를 바꾸세요.' : err.message)
   process.exitCode = 1
 })
