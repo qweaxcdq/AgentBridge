@@ -1,12 +1,14 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/.."
+mkdir -p dist/build
 work=$(mktemp -d dist/build.XXXXXX)
 app="$work/AgentBridge.app"
 bin="$app/Contents/MacOS"
 res="$app/Contents/Resources"
 mkdir -p "$bin" "$res"
-unzip -q dist/AgentBridge-0.1.0.zip 'AgentBridge/bridge.mjs' 'AgentBridge/lib/*' 'AgentBridge/web/*' 'AgentBridge/package.json' -d "$res"
+git archive --format=zip --prefix=AgentBridge/ a1f5f0f -o "$work/source.zip"
+unzip -q "$work/source.zip" 'AgentBridge/bridge.mjs' 'AgentBridge/lib/*' 'AgentBridge/web/*' 'AgentBridge/package.json' -d "$res"
 cp "$(command -v node)" "$bin/node"
 cp "$(dirname "$(command -v node)")/../LICENSE" "$res/Node-LICENSE.txt"
 swiftc -module-cache-path dist/build/cache -target arm64-apple-macosx14.0 macos/main.swift -o "$bin/AgentBridge"
@@ -37,4 +39,4 @@ codesign --force --sign - "$bin/node"
 codesign --sign - "$app"
 codesign --verify --deep --strict "$app"
 ditto "$app" dist/AgentBridge.app
-ditto -c -k --keepParent "$app" dist/AgentBridge-0.1.0-macOS-arm64.zip
+ditto -c -k --norsrc --noextattr --keepParent "$app" dist/AgentBridge-0.1.0-macOS-arm64.zip

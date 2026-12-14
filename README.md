@@ -4,7 +4,7 @@
 
 ## Mac 앱으로 먼저 체험하기
 
-[**AgentBridge.app 다운로드 · 0.1.0**](https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.1.0/AgentBridge-0.1.0-macOS-arm64.zip) · [릴리스 정보](https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.1.0)
+[**AgentBridge.app 다운로드 · 0.1.0**](https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.1.0/AgentBridge-0.1.0-macOS-arm64.zip) · [소개와 사용법](https://qweaxcdq.github.io/AgentBridge/) · [릴리스 정보](https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.1.0)
 
 Apple Silicon과 macOS 14 이상에서 동작하는 로컬 데모입니다. Node.js가 들어 있으며 Apple 공증을 받지 않아 실행이 차단될 수 있습니다.
 

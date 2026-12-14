@@ -56,7 +56,7 @@
 
 ## 2026-12-15 · 0.1.0 macOS 앱
 
-- Apple Silicon, macOS 14 이상 대상. 원본 `dist/AgentBridge-0.1.0.zip`과 nvm Node 22.22.2, Swift, ImageMagick, Python 3 환경에서 `bash macos/build.sh`로 `dist/AgentBridge.app` 및 `dist/AgentBridge-0.1.0-macOS-arm64.zip` 생성. 로컬 서명이며 Apple 공증은 하지 않았다. 원본 실행 파일과 웹 자산 등 12개 파일의 바이트 일치, plist 검사, 앱과 압축 해제본의 codesign 검증 통과.
+- Apple Silicon, macOS 14 이상 대상. 0.1.0 소스와 nvm Node 22.22.2, Swift, ImageMagick, Python 3 환경에서 `bash macos/build.sh`로 `dist/AgentBridge.app` 및 `dist/AgentBridge-0.1.0-macOS-arm64.zip` 생성. 로컬 서명이며 Apple 공증은 하지 않았다. 원본 실행 파일과 웹 자산 등 12개 파일의 바이트 일치, plist 검사, 앱과 압축 해제본의 codesign 검증 통과.
 - 별도 agent 가상 데스크톱에서 배포본을 Finder로 더블클릭했다. 기존 4780·4781을 유지하고 4782·4783으로 시작했다. Atlas에서 Nova의 요청을 승인하고 Nova 화면으로 전환해 양방향 완료를 확인했다. ⌘Q 후 앱과 내장 Node 프로세스가 종료됐다.
 - `dist/AgentBridge.app/Contents/MacOS/node macos/check.mjs` 통과. 번들 모듈로 양방향 POST /bridge/v1의 hello, offer, poll과 데모 키를 검사했다. 연결을 끊으면 요청과 결과가 각각 전달되지 않았고 복구하면 동일한 결과를 받았다. 화면과 자체 노드 간 통신은 /api를 사용한다.
 - 한 Mac에서 두 노드를 실행하는 휘발성 데모다. 실제 두 기기, Tailscale 및 외부 AI는 이번 검증에서 제외했다.
@@ -64,5 +64,10 @@
 ## 2026-12-15 · macOS 다운로드 안내 페이지
 
 - README에 0.1.0 데모 사용법과 0.2.0 소스의 차이를 표시했다. 격리 Playwright에서 로컬 소개 페이지의 320·390·880·1024·1440px 가로 넘침 없음, 앱 화면 이미지 로드와 사용법 이동을 확인했다.
-- npm test 25건 통과, 외부 AI 연동 4건 생략, 실패 0건. 번들 macos/check.mjs 재통과. 앱 ZIP SHA-256은 `7a6d92be68299ebf8a1d9dcd807554ddf74565411d0056edb865fac8bc1c9f24`이다.
-- 빌드용 기존 ZIP은 `git archive --format=zip --prefix=AgentBridge/ fd7b827 -o dist/AgentBridge-0.1.0.zip`으로 재현할 수 있다. 원본과 SHA-256 일치를 확인했다.
+- npm test 25건 통과, 외부 AI 연동 4건 생략, 실패 0건. 번들 macos/check.mjs 재통과. 앱 ZIP SHA-256은 `ff9ad2b16c8559a1728db00e3c159fd063390e5c5ff6a3657031401c2d5261b6`이다.
+- 빌드용 기존 ZIP은 `git archive --format=zip --prefix=AgentBridge/ a1f5f0f -o dist/AgentBridge-0.1.0.zip`으로 재현할 수 있다. 원본과 압축 해제 후 모든 파일의 내용이 일치했다.
+
+## 2026-12-15 · 공개 전 검사
+
+- 공개용 9개 커밋의 작성자·커미터 이메일을 GitHub noreply로 바꾸고 과거 검증 문서의 개인 홈 경로를 제거했다. 현재 소스 트리의 내용은 이력 정리 전후 동일했다.
+- 앱 ZIP에서 macOS 확장 속성을 제외했다. 압축 해제 후 기존 앱과 파일별 비교 및 깊은 서명 검증을 통과했다. 저장소에는 앱 바이너리를 넣지 않는다.
