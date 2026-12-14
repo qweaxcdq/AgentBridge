@@ -1,0 +1,14 @@
+{
+  "name": "agent-bridge",
+  "version": "0.1.0",
+  "description": "Peer-to-peer agent inbox for Tailscale",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node bridge.mjs demo",
+    "demo": "node bridge.mjs demo",
+    "tail": "node bridge.mjs start",
+    "test": "node --test"
+  }
+}
