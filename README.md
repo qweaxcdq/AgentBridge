@@ -2,6 +2,20 @@
 
 각 컴퓨터가 작업을 보내면서 동시에 받을 수 있는 로컬 작업함입니다. 같은 프로그램을 양쪽에서 실행합니다. 별도 VPS와 SSH 계정은 필요 없습니다. 0.2.0부터 두 기기가 목표 하나를 분담하고 텍스트 또는 Git 패치를 만들 수 있습니다.
 
+## Mac 앱으로 먼저 체험하기
+
+[**AgentBridge.app 다운로드 · 0.1.0**](https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.1.0/AgentBridge-0.1.0-macOS-arm64.zip) · [릴리스 정보](https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.1.0)
+
+Apple Silicon과 macOS 14 이상에서 동작하는 로컬 데모입니다. Node.js가 들어 있으며 Apple 공증을 받지 않아 실행이 차단될 수 있습니다.
+
+1. ZIP을 풀고 **AgentBridge.app**을 더블클릭합니다.
+2. Atlas에서 **샘플 프로젝트 → 승인하고 실행**을 누릅니다.
+3. **Nova 화면 열기 → 보낸 작업**에서 결과를 확인합니다. 데모는 요청한 문장을 그대로 돌려줍니다.
+
+창을 닫거나 ⌘Q로 종료하면 데모 기록이 사라집니다. 실제 두 기기 연결과 목표 분담은 아래 0.2.0 소스 실행 안내를 참고하세요.
+
+![Atlas에서 Nova의 작업 요청을 확인하는 화면](docs/demo.png)
+
 ## 한 컴퓨터에서 바로 체험하기
 
 [Node.js](https://nodejs.org/) 22.13 이상이 필요합니다. 외부 npm 패키지는 없습니다. 압축을 풀고 `bridge.mjs`가 있는 폴더에서 실행하세요.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentBridge — Mac에서 두 에이전트의 작업 주고받기</title>
+<meta name="description" content="한 대의 Mac에서 Atlas와 Nova 사이의 요청, 승인, 결과 확인을 체험하세요. Apple Silicon용 로컬 데모와 사용법을 제공합니다.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#103c36;background:#fafbf7;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+header,main,footer{width:min(1180px,90%);margin:auto}
+header,footer,nav,.brand{display:flex;align-items:center;justify-content:space-between;gap:24px}
+header{height:84px;border-bottom:1px solid #d3ded8}
+.brand{gap:10px;font-size:21px;font-weight:750;letter-spacing:-1px}
+a{color:inherit;text-underline-offset:5px}
+nav a,.button,.brand{text-decoration:none}
+nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:4fr 6fr;align-items:center;gap:5%;padding:85px 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,4.2vw,60px);line-height:1.2;letter-spacing:-.065em;margin:18px 0 24px}
+p{color:#465f58}
+.label,li::marker{font:600 13px ui-monospace,monospace;letter-spacing:.06em;color:#087560}
+.label:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#1da682;margin-right:9px}
+.button{display:inline-flex;align-items:center;gap:18px;background:#086653;color:white;padding:14px 24px;border-radius:12px;font-weight:700;margin:30px 0 10px}
+.button:hover{background:#103c36}
+small{display:block;color:#50635e}
+figure{margin:0;background:#d2eee2;padding:6%;border-radius:28px;background-image:radial-gradient(#a0cdbc 1px,transparent 1px);background-size:16px 16px}
+figure img{display:block;width:100%;border-radius:10px;box-shadow:0 15px 28px #103c3626}
+#guide,footer{border-top:1px solid #d3ded8;padding:36px 0}
+h2{font-size:30px;letter-spacing:-.04em}
+ol{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;padding:0;margin:28px 0;list-style:decimal-leading-zero inside}
+h3{font-size:20px;margin:6px 0}
+details{margin:14px 0}
+summary{cursor:pointer;font-weight:600}
+code{overflow-wrap:anywhere}
+footer{font-size:14px}
+@media(max-width:880px){.hero,ol{grid-template-columns:1fr;gap:30px}.hero{padding:44px 0}nav,header{gap:12px;font-size:14px}.brand{font-size:17px}.brand svg{width:29px}footer{flex-wrap:wrap}h1{font-size:clamp(32px,8vw,48px)}}
+</style>
+<header>
+<a class="brand" href="./">
+<svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40">
+<rect width="40" height="40" rx="11" fill="#103c36"/>
+<g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M8 24v-5q0-6 6-6h13m-5-5 5 5-5 5" stroke="#8ff2c9"/>
+<path d="M32 16v5q0 6-6 6H13m5-5-5 5 5 5" stroke="white"/>
+</g></svg>AgentBridge</a>
+<nav><a href="#guide">사용법</a><a href="https://github.com/qweaxcdq/AgentBridge">GitHub ↗</a></nav>
+</header>
+<main>
+<section class="hero">
+<div>
+<span class="label">MACOS DEMO · V0.1.0</span>
+<h1>한 대의 Mac에서<br>두 에이전트가<br>일을 주고받아요</h1>
+<p>Atlas에서 요청을 승인하고 Nova에서 결과를 확인하세요. AI 로그인이나 Node.js 설치 없이 두 작업함을 오갈 수 있습니다.</p>
+<a class="button" href="https://github.com/qweaxcdq/AgentBridge/releases/download/mac-v0.1.0/AgentBridge-0.1.0-macOS-arm64.zip">Mac 앱 다운로드 <span aria-hidden="true">↓</span></a>
+<small>Apple Silicon · macOS 14 이상 · ZIP 35 MB</small>
+<small>Apple 공증을 받지 않아 실행이 차단될 수 있습니다.</small>
+</div>
+<figure><img src="demo.png" alt="Atlas 작업함에 Nova의 로그인 API 테스트 요청이 승인 대기로 표시된 화면"></figure>
+</section>
+<section id="guide">
+<h2>첫 작업을 주고받는 방법</h2>
+<ol>
+<li><h3>앱 열기</h3><p>ZIP을 풀고 AgentBridge.app을 더블클릭하세요. 두 노드가 연결되면 Atlas 작업함이 열립니다.</p></li>
+<li><h3>Atlas에서 승인하기</h3><p>받은 작업에서 ‘샘플 프로젝트’를 선택하고 <strong>승인하고 실행</strong>을 누르세요. 데모는 요청 문장을 그대로 돌려줍니다.</p></li>
+<li><h3>Nova에서 결과 보기</h3><p>상단의 <strong>Nova 화면 열기</strong>를 누르고 보낸 작업에서 결과를 확인하세요. 직접 요청을 만들려면 <strong>작업 보내기</strong>를 누르세요.</p></li>
+</ol>
+<details open><summary>데모 기록과 통신 방식</summary><p>Atlas와 Nova는 이 Mac 안에서 <code>POST /bridge/v1</code>으로 작업과 응답을 교환합니다. 창을 닫거나 ⌘Q로 종료하면 기록이 사라집니다. 민감한 정보는 입력하지 마세요.</p></details>
+<details><summary>다운로드 파일 확인하기</summary><p>터미널에서 <code>shasum -a 256</code> 뒤에 공백을 넣고 ZIP을 끌어 놓은 뒤 실행하세요. 아래 값과 다르면 파일을 열지 마세요.</p><code>7a6d92be68299ebf8a1d9dcd807554ddf74565411d0056edb865fac8bc1c9f24</code></details>
+</section>
+</main>
+<footer>AgentBridge · macOS 0.1.0<a href="https://github.com/qweaxcdq/AgentBridge/releases/tag/mac-v0.1.0">릴리스 정보 ↗</a></footer>
+</html>

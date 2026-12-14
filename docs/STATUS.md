@@ -53,3 +53,16 @@
 - [목표별 협업 설계안](decisions/architecture-recommendation-cooperative-runs.md)과 [로그인 시뮬레이션](decisions/login-flow.html)을 추가했습니다. 실행 중인 Bridge, 승인 설정, 0.1.0 배포본은 그대로입니다.
 - 격리된 Playwright에서 정상 진행 5단계, 작업 중 질문 7단계, 테스트 실패 8단계, 연결 끊김 7단계를 확인했습니다. 화면만 재시도할 때 서버 결과를 유지하고, 연결 복구 시 기존 결과를 확인한 뒤 통합 검사로 넘어가는 표시를 확인했습니다. 이전 단계, 처음부터 다시 보기, 키보드로 다음 단계 이동도 확인했습니다.
 - 320·390·700·701·768·1024·1280·1440px에서 전체 27개 단계의 가로 넘침이 없었습니다. 페이지 자체 외의 네트워크 요청과 콘솔 오류가 없었습니다. 미리 정한 예시를 재생하는 문서이며 실제 AI의 계획 생성, 기기 간 자동 배정, 코드 실행 및 통합은 검증 대상에 포함되지 않습니다.
+
+## 2026-12-15 · 0.1.0 macOS 앱
+
+- Apple Silicon, macOS 14 이상 대상. 원본 `dist/AgentBridge-0.1.0.zip`과 nvm Node 22.22.2, Swift, ImageMagick, Python 3 환경에서 `bash macos/build.sh`로 `dist/AgentBridge.app` 및 `dist/AgentBridge-0.1.0-macOS-arm64.zip` 생성. 로컬 서명이며 Apple 공증은 하지 않았다. 원본 실행 파일과 웹 자산 등 12개 파일의 바이트 일치, plist 검사, 앱과 압축 해제본의 codesign 검증 통과.
+- 별도 agent 가상 데스크톱에서 배포본을 Finder로 더블클릭했다. 기존 4780·4781을 유지하고 4782·4783으로 시작했다. Atlas에서 Nova의 요청을 승인하고 Nova 화면으로 전환해 양방향 완료를 확인했다. ⌘Q 후 앱과 내장 Node 프로세스가 종료됐다.
+- `dist/AgentBridge.app/Contents/MacOS/node macos/check.mjs` 통과. 번들 모듈로 양방향 POST /bridge/v1의 hello, offer, poll과 데모 키를 검사했다. 연결을 끊으면 요청과 결과가 각각 전달되지 않았고 복구하면 동일한 결과를 받았다. 화면과 자체 노드 간 통신은 /api를 사용한다.
+- 한 Mac에서 두 노드를 실행하는 휘발성 데모다. 실제 두 기기, Tailscale 및 외부 AI는 이번 검증에서 제외했다.
+
+## 2026-12-15 · macOS 다운로드 안내 페이지
+
+- README에 0.1.0 데모 사용법과 0.2.0 소스의 차이를 표시했다. 격리 Playwright에서 로컬 소개 페이지의 320·390·880·1024·1440px 가로 넘침 없음, 앱 화면 이미지 로드와 사용법 이동을 확인했다.
+- npm test 25건 통과, 외부 AI 연동 4건 생략, 실패 0건. 번들 macos/check.mjs 재통과. 앱 ZIP SHA-256은 `7a6d92be68299ebf8a1d9dcd807554ddf74565411d0056edb865fac8bc1c9f24`이다.
+- 빌드용 기존 ZIP은 `git archive --format=zip --prefix=AgentBridge/ fd7b827 -o dist/AgentBridge-0.1.0.zip`으로 재현할 수 있다. 원본과 SHA-256 일치를 확인했다.
