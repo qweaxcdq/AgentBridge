@@ -55,6 +55,20 @@ test('Tailscale requires a running local IPv4 and clears contacts on failed refr
   assert.deepEqual(net.peers, [])
 })
 
+test('Tailscale reports the active path without exposing physical peer addresses', () => {
+  const Self = { ID: 'self', TailscaleIPs: ['100.77.0.1'] }
+  const peer = { ID: 'friend', TailscaleIPs: ['100.77.0.2'], Active: true, Relay: 'test' }
+  const route = extra => parseStatus({ Self, BackendState: 'Running', Peer: { p: { ...peer, ...extra } } }).peers[0]
+  assert.equal(route({ Active: false }).route, undefined)
+  assert.equal(route({}).route, 'derp')
+  assert.equal(route({ PeerRelay: 'example' }).route, 'peer-relay')
+  const direct = route({ CurAddr: '192.168.0.13:4411' })
+  assert.equal(direct.route, 'direct')
+  assert.equal(JSON.stringify(direct).includes('192.168'), false)
+  assert.throws(() => parseStatus({ BackendState: 'NeedsLogin' }), /로그인/)
+  assert.throws(() => parseStatus({ BackendState: 'NeedsMachineAuth' }), /기기 승인/)
+})
+
 test('each node sends and receives concurrently, with approvals and rejection independent', async t => {
   const { left, right, one, two } = await pair(t)
   const send = (port, peer) => post(port, { op: 'send', ...sample, peer }).then(r => r.json())

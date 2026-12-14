@@ -9,6 +9,7 @@ const states = {
   review: '결과 검토', done: '완료', rejected: '거절', failed: '실패'
 }
 const agents = { demo: '데모', session: '기존 세션', codex: 'Codex', claude: 'Claude', ollama: 'Ollama' }
+const drafts = new Map()
 let data, filter = 'all', selected, parent, detailKey, listKey, deviceKey, busy = false
 
 function el(tag, text, cls) {
@@ -46,6 +47,7 @@ async function act(op, fields) {
   const dialog = $('dialog[open]')
   try {
     const res = await api(op, fields)
+    if (op === 'reject' || op === 'publish') drafts.delete(fields.id)
     if (op === 'send') {
       selected = res.id
       filter = 'out'
@@ -67,8 +69,11 @@ const mode = p => (agents[p.agent] || p.agent) + ' · ' + (p.auto ? '자동 처�
 function route() {
   const peer = allowed().find(p => p.id === $('#target').value)
   $('.route').classList.toggle('connected', Boolean(peer?.online))
-  $('#online').textContent = peer?.online ? (peer.workload ? '처리 중 ' + peer.workload + '건' : '연결됨') : '연결 대기'
-  $('#theirs').textContent = peer?.online ? mode(peer) : (peer?.error || '기기 관리에서 허용')
+  const routeName = { direct: '직접 연결', 'peer-relay': '기기 중계', derp: 'DERP 중계' }[peer?.route]
+  const online = routeName || '연결됨'
+  $('#online').textContent = peer?.online ? (peer.workload ? online + ' · 처리 중 ' + peer.workload + '건' : online) : '연결 대기'
+  $('#theirs').textContent = peer?.online ? mode(peer) : (peer?.error ||
+    (data.peers.length ? '기기 관리에서 허용' : 'Tailscale 기기 대기'))
 }
 
 function devices() {
@@ -79,8 +84,10 @@ function devices() {
   $('#mode').textContent = data.demo ? '로컬 데모' : 'Tailscale'
   $('#me').textContent = data.self.name
   $('#mine').textContent = mode(data)
-  $('#note').textContent = data.demo
-    ? '로컬 데모는 이 컴퓨터 안에서만 통신해요. 데모 에이전트는 요청을 그대로 돌려주며 종료하면 모든 기록이 사라져요.'
+  const demoNote = data.agent === 'demo' && data.peers[0]?.agent === 'demo'
+    ? '데모 에이전트는 요청을 그대로 돌려줘요. 두 노드는 이 컴퓨터에서만 통신하고 종료하면 작업 기록이 사라져요.'
+    : '두 노드는 이 컴퓨터에서 실행돼요. 실제 AI에 전달한 요청은 계정 사용량이 차감될 수 있어요. 종료하면 작업함 기록이 사라져요.'
+  $('#note').textContent = data.demo ? demoNote
     : '이 기기의 작업 기록은 로컬에 저장돼요. 상대에게 보낼 자료에 개인 정보나 인증 키가 없는지 확인하세요.'
   if (data.demo) {
     const link = $('#switch')
@@ -113,6 +120,7 @@ function devices() {
     }
     list.append(item)
   }
+  if (!data.peers.length) list.append(el('p', '현재 보이는 상대 기기가 없어요. 같은 Tailscale 네트워크에 상대 기기를 연결하세요.', 'empty'))
 }
 
 function compose(prev) {
@@ -137,7 +145,16 @@ function detail(t) {
   detailKey = next
   pane.replaceChildren()
   if (!t) {
-    pane.append(el('p', allowed().length ? '작업 보내기로 협업을 시작하세요.' : '기기 관리에서 함께할 기기를 허용하세요.', 'empty'))
+    const empty = el('div', null, 'empty')
+    if (!allowed().length) {
+      empty.append(el('h2', data.peers.length ? '협업 기기를 선택하세요' : '두 번째 기기를 기다리고 있어요'))
+      empty.append(el('p', data.peers.length ? '양쪽에서 서로의 기기를 허용하면 작업을 주고받을 수 있어요.'
+        : '상대도 같은 Tailscale 네트워크에 접속하고 Agent Bridge를 실행해주세요.'))
+      empty.append(button('기기 확인하기', () => $('#manage').showModal(), 'secondary'))
+    } else {
+      empty.textContent = '작업 보내기로 협업을 시작하세요.'
+    }
+    pane.append(empty)
     return
   }
   const incoming = t.direction === 'in'
@@ -165,7 +182,8 @@ function detail(t) {
     const draft = el('textarea')
     draft.rows = 7
     draft.maxLength = 32000
-    draft.value = t.result
+    draft.value = drafts.get(t.id) ?? t.result
+    draft.oninput = () => drafts.set(t.id, draft.value)
     label.append(draft)
     pane.append(label)
     hint = '아직 상대에게 공개되지 않았어요. 필요한 부분만 남기고 보내세요.'
@@ -196,6 +214,10 @@ function detail(t) {
 }
 
 function tasks() {
+  const waiting = data.tasks.filter(t => t.direction === 'in' && ['pending','review'].includes(t.state)).length
+  const received = $('button[data-filter="in"]')
+  const label = waiting ? '받은 작업 (' + waiting + ')' : '받은 작업'
+  if (received.textContent !== label) received.textContent = label
   const visible = data.tasks.filter(t => filter === 'all' || filter === t.direction)
   const current = visible.find(t => t.id === selected) || visible[0]
   selected = current?.id

@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Bridge } from './lib/bridge.mjs'
@@ -65,6 +65,13 @@ async function main() {
     const keys = { admin, mcp: toolKey(dir) }
     const bridge = new Bridge(net, options, join(dir, net.self.id + '.sqlite'))
     handles.push(await serve(bridge, port, keys))
+    if (process.platform === 'darwin') {
+      const shortcut = join(dir, 'AgentBridge-' + port + '.webloc')
+      writeFileSync(shortcut, '<plist version="1.0"><dict><key>URL</key><string>' +
+        url(port) + '</string></dict></plist>', { mode: 0o600 })
+      handles.push({ close: () => rmSync(shortcut, { force: true }) })
+      console.log('이 Mac에서만 열기 (공유 금지)', shortcut)
+    }
     console.log('Tailscale · %s:%s · %s', net.self.ip, net.self.port, agent)
     console.log('내 작업함 (주소 공유 금지)', url(port))
     console.log('각자 화면에서 상대 기기를 허용하세요. 종료 Ctrl+C')
