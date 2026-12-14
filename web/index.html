@@ -35,12 +35,16 @@
     </section>
     <div class="heading">
       <h1>작업함</h1>
-      <button class="primary" id="new" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>작업 보내기</button>
+      <div class="compose-actions">
+        <button id="new" disabled>작업 보내기</button>
+        <button class="primary" id="collaborate" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>협업 시작</button>
+      </div>
     </div>
     <section class="inbox">
       <div class="list-pane">
         <nav aria-label="작업 필터">
           <button data-filter="all" aria-pressed="true">전체</button>
+          <button data-filter="goal" aria-pressed="false">협업</button>
           <button data-filter="in" aria-pressed="false">받은 작업</button>
           <button data-filter="out" aria-pressed="false">보낸 작업</button>
         </nav>
@@ -59,9 +63,10 @@
   <dialog id="compose" aria-labelledby="compose-title">
     <form id="form">
       <div class="heading"><h2 id="compose-title">작업 보내기</h2><button type="button" class="close" aria-label="닫기">×</button></div>
-      <label>받는 기기<select id="recipient" required></select></label>
+      <label><span id="recipient-label">받는 기기</span><select id="recipient" required></select></label>
       <label>프로젝트<input id="project" required maxlength="48" placeholder="예) 공동 웹 서비스"></label>
-      <label>작업 요청<textarea id="prompt" rows="6" required maxlength="8000" placeholder="필요한 맥락과 원하는 결과를 적어 주세요."></textarea></label>
+      <label><span id="prompt-label">작업 요청</span><textarea id="prompt" rows="6" required maxlength="8000" placeholder="필요한 맥락과 원하는 결과를 적어 주세요."></textarea></label>
+      <button type="button" id="example" hidden>로그인 예시 채우기</button>
       <p id="context"></p>
       <p class="error" role="alert"></p>
       <button class="primary">요청 보내기</button>

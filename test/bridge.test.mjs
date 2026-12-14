@@ -195,7 +195,8 @@ test('stdio MCP agents on both ends can delegate, read approved inbox, and retur
     ['initialize', { protocolVersion: '2025-06-18' }], ['tools/list'], call('bridge_peers'), call('bridge_delegate', sample)
   ])
   assert.equal(hello.protocolVersion, '2025-06-18')
-  assert.equal(list.tools.length, 5)
+  assert.equal(list.tools.length, 6)
+  assert.equal(list.tools.find(x => x.name === 'bridge_create_plan').annotations.readOnlyHint, false)
   assert.deepEqual(list.tools.filter(x => x.annotations.readOnlyHint).map(x => x.name),
     ['bridge_peers', 'bridge_status', 'bridge_inbox'])
   assert.equal(value(peers)[0].id, 'B')

@@ -42,6 +42,7 @@ main.wrap{padding:30px 0}
 @keyframes move{to{stroke-dashoffset:-318}}
 @media(prefers-reduced-motion:reduce){.connected .flow{animation:none}}
 .heading{justify-content:space-between;margin:31px 0 16px}
+.compose-actions{display:flex;gap:8px}
 h1{font-size:26px;letter-spacing:-.05em}
 h2{font-size:21px;letter-spacing:-.04em}
 .inbox,dialog{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -59,7 +60,7 @@ nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .item small,.meta,.note,.hint,dialog p,.peer small,.empty{color:var(--muted);font-size:13px;font-weight:400}
 .badge{display:inline-block;font-size:12px;font-weight:650;border-radius:6px;background:#eff2f3;color:#50615f;padding:3px 8px;white-space:nowrap}
 .badge:before{width:6px;height:6px;vertical-align:1px;margin-right:5px}
-.pending,.review{color:#905300;background:#fff2d8}
+.pending,.review,.confirm,.question{color:#905300;background:#fff2d8}
 .running,.queued,.sending{color:#2359a7;background:#e8f0ff}
 .done{color:#076551;background:#d9f3e8}
 .failed{color:#9d2c30;background:#ffebec}
@@ -74,6 +75,14 @@ summary{color:var(--accent);font-size:14px;cursor:pointer}
 .result{padding:18px 20px;background:#f3f6f5;border-radius:12px;margin-bottom:22px}
 .result h3{font-size:14px;color:var(--accent)}
 .result .message{margin:6px 0 0;font-size:15px}
+.goal-prompt{white-space:pre-wrap;margin:8px 0 16px}
+.steps{list-style:none;margin:0 0 16px;padding:0;counter-reset:phase}
+.steps li{border-top:1px solid var(--line);padding:13px 0 13px 35px;position:relative}
+.steps li:before{counter-increment:phase;content:counter(phase);position:absolute;left:0;top:14px;width:24px;text-align:center;font-size:13px;line-height:24px;color:var(--accent);border-radius:7px;background:var(--light);font-weight:700}
+.steps details{margin-top:5px}
+.steps .message{margin:8px 0 14px;font-size:14px;padding:12px;background:#f5f7f7;border-radius:8px}
+.history{margin:0 0 16px;border-left:3px solid #92c6b7;padding-left:15px;font-size:14px}
+.history p{margin-top:6px;color:#415c57;white-space:pre-wrap}
 .foot{margin-top:auto;padding-top:20px;border-top:1px solid var(--line)}
 .actions{margin-top:14px;gap:8px;flex-wrap:wrap}
 .empty{padding:45px 20px;text-align:center;margin:auto}
@@ -119,10 +128,13 @@ form .primary{margin-top:18px;width:100%}
   .link{font-size:12px}
   .link svg{height:18px}
   .heading{margin:20px 0 12px}
+  .compose-actions button{min-height:38px;font-size:13px;padding:0 10px}
+  .compose-actions svg{display:none}
   h1{font-size:23px}
   .inbox{display:block}
   .list-pane{border:none;border-bottom:1px solid var(--line)}
-  nav{gap:22px}
+  nav{gap:clamp(10px,4vw,22px);padding:0 12px}
+  nav button{font-size:13px}
   nav button{min-height:47px}
   #list{max-height:200px}
   .item{padding:12px 16px}

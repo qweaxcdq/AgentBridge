@@ -6,7 +6,8 @@ if (location.hash) {
 const key = sessionStorage.getItem('admin') || 'demo'
 const states = {
   pending: '승인 대기', sending: '전송 대기', queued: '실행 대기', running: '작업 중',
-  review: '결과 검토', done: '완료', rejected: '거절', failed: '실패'
+  review: '결과 검토', done: '완료', rejected: '거절', failed: '실패',
+  waiting: '선행 대기', confirm: '발송 확인', question: '답변 필요', stopped: '중단'
 }
 const agents = { demo: '데모', session: '기존 세션', codex: 'Codex', claude: 'Claude', ollama: 'Ollama' }
 const drafts = new Map()
@@ -48,9 +49,10 @@ async function act(op, fields) {
   try {
     const res = await api(op, fields)
     if (op === 'reject' || op === 'publish') drafts.delete(fields.id)
-    if (op === 'send') {
+    if (op === 'answerStep') drafts.delete(fields.id + fields.step)
+    if (op === 'send' || op === 'startGoal') {
       selected = res.id
-      filter = 'out'
+      filter = op === 'send' ? 'out' : 'goal'
       $('#compose').close()
     }
     if (dialog) dialog.querySelector('.error').textContent = ''
@@ -68,6 +70,8 @@ const mode = p => (agents[p.agent] || p.agent) + ' · ' + (p.auto ? '자동 처�
 
 function route() {
   const peer = allowed().find(p => p.id === $('#target').value)
+  $('#collaborate').disabled = !peer?.online || !peer.collaboration
+  $('#collaborate').title = $('#collaborate').disabled ? '양쪽에 Agent Bridge 0.2 이상을 실행하고 연결하세요.' : ''
   $('.route').classList.toggle('connected', Boolean(peer?.online))
   const routeName = { direct: '직접 연결', 'peer-relay': '기기 중계', derp: 'DERP 중계' }[peer?.route]
   const online = routeName || '연결됨'
@@ -85,7 +89,7 @@ function devices() {
   $('#me').textContent = data.self.name
   $('#mine').textContent = mode(data)
   const demoNote = data.agent === 'demo' && data.peers[0]?.agent === 'demo'
-    ? '데모 에이전트는 요청을 그대로 돌려줘요. 두 노드는 이 컴퓨터에서만 통신하고 종료하면 작업 기록이 사라져요.'
+    ? '두 노드는 이 컴퓨터에서 예시 응답으로 협업해요. 실제 AI를 호출하지 않으며 종료하면 작업 기록이 사라져요.'
     : '두 노드는 이 컴퓨터에서 실행돼요. 실제 AI에 전달한 요청은 계정 사용량이 차감될 수 있어요. 종료하면 작업함 기록이 사라져요.'
   $('#note').textContent = data.demo ? demoNote
     : '이 기기의 작업 기록은 로컬에 저장돼요. 상대에게 보낼 자료에 개인 정보나 인증 키가 없는지 확인하세요.'
@@ -111,6 +115,7 @@ function devices() {
     const item = el('div', null, 'peer')
     const label = el('div', p.name + (p === data.self ? ' (내 기기)' : ''))
     label.append(el('small', (p.ip || '주소 확인 대기') + ' · ' + p.id))
+    if (p.skills?.length) label.append(el('small', '작업 분야 · ' + p.skills.join(', ')))
     item.append(label)
     if (p !== data.self && !data.demo) {
       item.append(button(p.allowed ? '허용 해제' : '연결 허용', () => {
@@ -123,19 +128,36 @@ function devices() {
   if (!data.peers.length) list.append(el('p', '현재 보이는 상대 기기가 없어요. 같은 Tailscale 네트워크에 상대 기기를 연결하세요.', 'empty'))
 }
 
-function compose(prev) {
+function compose(prev, goal = false) {
   parent = prev?.id
   $('#form').reset()
+  $('#form').dataset.op = goal ? 'startGoal' : 'send'
   $('#compose .error').textContent = ''
-  $('#compose-title').textContent = prev ? '이어서 요청하기' : '작업 보내기'
-  $('#recipient').replaceChildren(...allowed().map(p => new Option(p.name + (p.online ? '' : ' (연결 대기)'), p.id)))
+  $('#compose-title').textContent = goal ? '두 기기로 협업하기' : prev ? '이어서 요청하기' : '작업 보내기'
+  $('#recipient-label').textContent = goal ? '함께할 기기' : '받는 기기'
+  $('#prompt-label').textContent = goal ? '공동 목표' : '작업 요청'
+  $('#prompt').maxLength = goal ? 800 : 8000
+  $('#prompt').placeholder = goal ? '두 기기가 함께 만들 텍스트 결과와 완료 조건을 적어 주세요.' : '필요한 맥락과 원하는 결과를 적어 주세요.'
+  $('#example').hidden = !goal
+  $('#form .primary').textContent = goal ? '계획하고 시작하기' : '요청 보내기'
+  const choices = allowed().filter(p => !goal || (p.online && p.collaboration))
+  $('#recipient').replaceChildren(...choices.map(p => new Option(p.name + (p.online ? '' : ' (연결 대기)'), p.id)))
   $('#recipient').value = prev?.peer || $('#target').value
   $('#recipient').disabled = Boolean(prev)
   $('#project').value = prev?.project || ''
   $('#project').readOnly = Boolean(prev)
   $('#context').textContent = prev ? '상대 에이전트에 직전 요청과 답변을 함께 전달해요.' : '공유 가능한 내용만 보내세요. 연결이 끊기면 재연결 후 자동 전송돼요.'
+  if (goal) $('#context').textContent = goalNotice()
   $('#compose').showModal()
   $(prev ? '#prompt' : '#project').focus()
+}
+
+function goalNotice() {
+  if (data.agent === 'demo' && data.peers.every(p => p.agent === 'demo')) {
+    return '예시 응답으로 계획, 분담, 검증을 진행해요. 로그인 예시에서는 질문과 부분 수정까지 볼 수 있어요.'
+  }
+  return '텍스트만 처리하며 두 기기를 합쳐 최대 20회 호출해요. ' +
+    (data.auto || data.agent === 'demo' ? '목표와 필요한 선행 결과를 상대 기기에 자동으로 전달해요.' : '상대 기기로 보내기 전 내용을 확인할 수 있어요.')
 }
 
 function detail(t) {
@@ -157,6 +179,7 @@ function detail(t) {
     pane.append(empty)
     return
   }
+  if (t.direction === 'goal') return goalDetail(pane, t)
   const incoming = t.direction === 'in'
   const names = [data.self.name, nameOf(t.peer)]
   if (incoming) names.reverse()
@@ -194,7 +217,7 @@ function detail(t) {
     pane.append(result)
   }
   if (incoming && t.state === 'pending') {
-    hint = data.agent === 'demo' ? '승인하면 데모 에이전트가 요청을 그대로 돌려줘요.'
+    hint = data.agent === 'demo' ? '승인하면 데모 에이전트가 예시 응답을 보내요.'
       : '승인하면 이 기기의 ' + agents[data.agent] + ' 에이전트에 요청을 전달해요. 응답은 검토 후 전송돼요.'
     actions.append(button('승인하고 실행', () => run('approve'), 'primary'))
   }
@@ -213,6 +236,77 @@ function detail(t) {
   if (footer.childElementCount) pane.append(footer)
 }
 
+function goalStatus(goal) {
+  if (goal.state === 'rejected') return 'stopped'
+  if (goal.state !== 'running') return goal.state
+  return goal.steps.find(s => ['confirm','question'].includes(s.state))?.state || 'running'
+}
+
+function goalDetail(pane, goal) {
+  const { id, steps, state } = goal
+  const meta = el('div', null, 'meta')
+  meta.append(status(goalStatus(goal)), el('span', '텍스트 협업'), el('span', data.self.name + ' ↔ ' + nameOf(goal.peer)))
+  pane.append(meta, el('h2', goal.project), el('p', goal.prompt, 'goal-prompt'))
+  if (goal.result) {
+    const result = el('div', null, 'result')
+    result.append(el('h3', state === 'done' ? '통합 결과' : '처리 안내'), el('div', goal.result, 'message'))
+    pane.append(result)
+  }
+  if (state === 'pending') pane.append(el('p', goalNotice(), 'hint'))
+  const list = el('ol', null, 'steps')
+  for (const step of steps) {
+    const item = el('li')
+    const row = el('div', null, 'row')
+    const name = step.resolving ? data.self.name + ' · 질문 확인 중' : step.worker === 'peer' ? nameOf(goal.peer) : data.self.name
+    const tag = ['plan','check'].includes(step.id) ? '' : step.id + ' · '
+    row.append(el('strong', tag + step.title), status(step.state))
+    const wait = step.dependsOn.length ? ' · ' + step.dependsOn.join(', ') + ' 이후' : ''
+    const attempt = step.attempt > 1 ? ' · ' + step.attempt + '차' : step.answer ? ' · 질문 후 계속' : ''
+    item.append(row, el('small', name + wait + attempt, 'hint'))
+    if (step.output) {
+      const result = el('details')
+      result.append(el('summary', step.id === 'check' ? '검증 근거' : '결과 보기'), el('p', step.output, 'message'))
+      item.append(result)
+    }
+    if (step.preview && state === 'running') {
+      const preview = el('details')
+      preview.open = true
+      preview.append(el('summary', '상대에게 보낼 원문'), el('p', step.preview, 'message'))
+      item.append(preview, button('확인하고 보내기', () => act('shareStep', { id, ref: step.ref }), 'primary'))
+    }
+    if (step.askUser && state === 'running') {
+      const label = el('label', step.askUser)
+      const answer = el('textarea')
+      answer.maxLength = 300
+      answer.value = drafts.get(id + step.id) || ''
+      answer.oninput = () => drafts.set(id + step.id, answer.value)
+      label.append(answer)
+      item.append(label, button('답하고 계속하기', () => act('answerStep', { id, step: step.id, answer: answer.value }), 'primary'))
+    }
+    list.append(item)
+  }
+  pane.append(list)
+  if (goal.events.length) {
+    const history = el('div', null, 'history')
+    history.append(el('strong', '질문과 계획 변경'))
+    for (const event of goal.events) history.append(el('p', event))
+    pane.append(history)
+  }
+  if (state === 'running' || state === 'pending') {
+    const actions = el('div', null, 'actions')
+    if (state === 'pending') actions.append(button('승인하고 진행', () => act('resumeGoal', { id }), 'primary'))
+    if (steps.some(s => ['pending','review'].includes(s.state))) {
+      pane.append(el('p', nameOf(goal.peer) + ' 작업함에서 요청이나 결과를 확인해 주세요.', 'hint'))
+    } else if (data.agent === 'session' && steps.some(s => (s.worker === 'local' || s.resolving) && s.state === 'running')) {
+      pane.append(el('p', '연결한 세션의 bridge_inbox에서 작업을 받아 bridge_reply로 답하세요.', 'hint'))
+    }
+    actions.append(button('협업 중단', () => {
+      if (confirm('새 작업과 로컬 실행을 중단할까요? 이미 전달한 원격 작업은 계속될 수 있어요.')) act('stopGoal', { id })
+    }))
+    pane.append(actions)
+  }
+}
+
 function tasks() {
   const waiting = data.tasks.filter(t => t.direction === 'in' && ['pending','review'].includes(t.state)).length
   const received = $('button[data-filter="in"]')
@@ -221,7 +315,7 @@ function tasks() {
   const visible = data.tasks.filter(t => filter === 'all' || filter === t.direction)
   const current = visible.find(t => t.id === selected) || visible[0]
   selected = current?.id
-  const next = JSON.stringify([filter, selected, visible.map(t => [t.id,t.state,nameOf(t.peer)])])
+  const next = JSON.stringify([filter, selected, visible.map(t => [t.id,t.direction === 'goal' ? goalStatus(t) : t.state,nameOf(t.peer)])])
   if (listKey !== next) {
     listKey = next
     for (const tab of document.querySelectorAll('nav button')) tab.setAttribute('aria-pressed', tab.dataset.filter === filter)
@@ -232,7 +326,9 @@ function tasks() {
       const b = button(null, () => { selected = t.id; tasks() }, 'item')
       b.setAttribute('aria-current', t === current)
       const top = el('span', null, 'row')
-      top.append(el('span', (t.direction === 'in' ? '↙  ' : '↗  ') + nameOf(t.peer), 'truncate'), status(t.state))
+      const group = t.direction === 'goal'
+      const label = group ? '협업 · ' : t.direction === 'in' ? '↙  ' : '↗  '
+      top.append(el('span', label + nameOf(t.peer), 'truncate'), status(group ? goalStatus(t) : t.state))
       const bottom = el('small', null, 'row')
       bottom.append(el('span', t.project, 'truncate'), el('time', new Date(t.created).toLocaleTimeString('ko-KR', { timeStyle: 'short' })))
       b.append(top, el('span', t.prompt, 'summary'), bottom)
@@ -257,11 +353,19 @@ async function refresh() {
   }
 }
 $('#new').onclick = () => compose()
+$('#collaborate').onclick = () => compose(null, true)
+$('#example').onclick = () => {
+  $('#project').value ||= '로그인 설계'
+  $('#prompt').value = '로그인 성공 시 홈 이동, 비밀번호 오류 시 안내를 위한 공통 명세와 화면 동작, 서버 테스트 사례를 작성하고 서로 일치하는지 확인해 줘.'
+  $('#prompt').focus()
+}
 $('#devices').onclick = () => $('#manage').showModal()
 $('#target').onchange = route
 $('#form').onsubmit = e => {
   e.preventDefault()
-  act('send', { parent, peer: $('#recipient').value, project: $('#project').value, prompt: $('#prompt').value })
+  const op = $('#form').dataset.op
+  const body = op === 'startGoal' ? { goal: $('#prompt').value } : { parent, prompt: $('#prompt').value }
+  act(op, { peer: $('#recipient').value, project: $('#project').value, ...body })
 }
 for (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close()
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => { filter = b.dataset.filter; tasks() }

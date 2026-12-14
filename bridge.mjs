@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Bridge } from './lib/bridge.mjs'
+import { skills } from './lib/goals.mjs'
 import { mcp } from './lib/mcp.mjs'
 import { tailnet } from './lib/network.mjs'
 import { secret, serve } from './lib/server.mjs'
@@ -16,6 +17,7 @@ const help = [
   '  --ui 4780                              로컬 화면 포트 (데모 반대편은 +1)',
   '  --agent codex|claude|ollama|session|demo   데모에서는 두 번째 기기에 적용',
   '  --model 이름                           로컬 Ollama 모델',
+  '  --skills API,테스트                    허용 기기에 알릴 작업 분야 (최대 8개)',
   '  --auto                                 Ollama 또는 데모에서만 자동 처리',
   '  --thread UUID                          session 모드에서 지정한 Codex 세션에 알림'
 ].join('\n')
@@ -37,6 +39,7 @@ async function main() {
     allowPositionals: true, options: {
       ui: { type: 'string', default: '4780' }, agent: { type: 'string' },
       model: { type: 'string' }, thread: { type: 'string' },
+      skills: { type: 'string' },
       auto: { type: 'boolean' }, demo: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }
     }
   })
@@ -55,7 +58,7 @@ async function main() {
   if (agent === 'ollama' && !v.model?.trim()) throw new Error('로컬 Ollama 모델을 --model로 지정하세요.')
   if (v.auto && !['ollama','demo'].includes(agent)) throw new Error('자동 처리는 Ollama와 데모만 지원합니다.')
   if (v.thread !== undefined && (agent !== 'session' || !uuid.test(v.thread))) throw new Error('session 모드와 세션 UUID가 필요합니다.')
-  const options = { agent, model: v.model, thread: v.thread, auto: Boolean(v.auto) }
+  const options = { agent, model: v.model, thread: v.thread, auto: Boolean(v.auto), skills: skills(v.skills?.split(',')) }
   const admin = cmd === 'demo' && agent === 'demo' ? 'demo' : secret()
   const url = p => 'http://127.0.0.1:' + p + '/' + (admin === 'demo' ? '' : '#' + admin)
 
