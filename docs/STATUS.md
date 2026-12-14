@@ -3,7 +3,7 @@
 ## 2026-12-15 · Agent Bridge 0.1.0
 
 - 개발 경계는 `Tools/AgentBridge`의 독립 Git 저장소입니다. Node.js 22.22.2, macOS arm64에서 확인했습니다. Codex 전역 MCP 설정과 다른 앱의 설정은 변경하지 않았습니다.
-- `python3 _운영/tools/check_roots.py`에서 Agent Bridge가 PASS로 표시됐습니다. 최초 커밋 전에는 HEAD가 없어서 실패했고 첫 커밋 후 다시 검사한 결과 49건 통과, 기존 보존 항목 2건, 오류 0건입니다.
+- 개발 루트에서 `python3 _운영/tools/check_roots.py`를 실행해 Agent Bridge가 PASS로 표시되는 것을 확인했습니다. 최초 커밋 전에는 HEAD가 없어서 실패했고 첫 커밋 후 다시 검사한 결과 49건 통과, 기존 보존 항목 2건, 오류 0건입니다.
 - `npm start`로 두 노드를 한 프로세스 안에 띄웠습니다. 127.0.0.1에서 서로 다른 포트와 DB로 실제 HTTP 요청을 주고받았습니다. Atlas와 Nova에서 반대 방향의 대기·완료 상태를 확인했습니다.
 - `npm test` 기본 검사 12건이 통과했습니다. 두 노드 동시 송수신, 수신 거절, 초안 비공개, 승인한 답변만 전달, 후속 문맥, 중복 ID, 형식 및 대기열 크기, 연결 해제·복구, SQLite 재시작, MCP 자식 프로세스 간 위임, Tailscale 상태와 경로 판별을 포함합니다. 단위 검사에서 Tailscale 상태는 합성 입력, Ollama 응답과 기존 Codex 세션 알림은 대역을 사용했습니다.
 - 실사용량이 드는 선택 검사 두 개는 기본 실행에서 제외합니다. `BRIDGE_LIVE=codex node --test --test-name-pattern='optional live codex'`를 별도로 실행했습니다. Codex CLI 0.170.0이 수신 기기에서 19+23에 42로 답했고 검토 중에는 송신자에게 답변이 노출되지 않았습니다. 전송 후 송신자에게 42가 도착했습니다.
