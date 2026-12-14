@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, cpSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -315,4 +316,101 @@ test('a disconnected coordinator reopens its SQLite plan and consumes the origin
   assert.equal(right.store.visible().length, 1)
   reply(resumed, { verdict: 'pass', evidence: '기준 일치', result: '검증 완료' })
   assert.equal(view(resumed).state, 'done')
+})
+
+for (const agent of ['demo','codex']) {
+  test(agent + ' file collaboration exports only reviewed edits that apply to an isolated login fixture', {
+    skip: agent === 'codex' && process.env.BRIDGE_LIVE_PATCH !== 'codex', timeout: 245000
+  }, async t => {
+    const { left, right, one } = await pair(t, agent, agent === 'demo')
+    const { id } = await post(one.port, { op: 'startGoal', ...request, example: true,
+      goal: '로그인 실패 시 화면과 서버가 공통으로 message를 쓰게 하세요. 기존 두 파일에서 error와 detail 필드 이름만 변경하세요. 다른 내용, 성공 동작과 형식은 그대로 유지하세요.' })
+    const until = Date.now() + (agent === 'demo' ? 18000 : 225000)
+    let shares = 0
+    while (Date.now() < until) {
+      await left.tick()
+      const goal = view(left)
+      if (goal.state !== 'running') break
+      assert.ok(left.store.plan(id).calls <= 8)
+      for (const step of goal.steps.filter(s => s.state === 'confirm')) {
+        if (!shares) assert.deepEqual(right.store.visible(), [])
+        assert.doesNotMatch(step.preview, /export function screen.*export function response/s)
+        await post(one.port, { op: 'shareStep', id, ref: step.ref })
+        shares++
+      }
+      for (const task of right.store.visible()) {
+        if (task.state === 'pending') right.decide(task.id, 'approve')
+        if (task.state === 'review') {
+          assert.equal(left.store.task(task.id).result, '')
+          right.decide(task.id, 'publish', task.result)
+        }
+      }
+      await delay(agent === 'demo' ? 45 : 350)
+    }
+    const goal = view(left)
+    assert.equal(goal.state, 'done', goal.result)
+    assert.ok(shares >= 1)
+    const { patch } = await post(one.port, { op: 'patch', id })
+    assert.equal((patch.match(/^diff --git/gm) || []).length, 2)
+    assert.throws(() => callTool(left, 'patch', { id }))
+    const dir = mkdtempSync(join(tmpdir(), 'bridge-integration-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const fixture = join(process.cwd(), 'examples/login')
+    cpSync(fixture, dir, { recursive: true })
+    const source = (base, name) => readFileSync(join(base, name), 'utf8')
+    const original = ['view.mjs','server.mjs'].map(name => source(fixture, name))
+    const run = (command, args, input) => execFileSync(command, args, { cwd: dir, encoding: 'utf8', stdio: 'pipe', input })
+    run('git', ['init','--quiet'])
+    assert.throws(() => run(process.execPath, ['check.mjs']))
+    run('git', ['apply','--check','-'], patch)
+    run('git', ['apply','-'], patch)
+    // Only execute the exact, locally approved fixture. No generated program is trusted by this test.
+    assert.equal(source(dir, 'view.mjs'), original[0].replace('response.error','response.message'))
+    assert.equal(source(dir, 'server.mjs'), original[1].replace('detail:', 'message:'))
+    assert.equal(source(dir, 'check.mjs'), source(fixture, 'check.mjs'))
+    assert.match(run(process.execPath, ['check.mjs']), /시나리오 통과/)
+    assert.deepEqual(['view.mjs','server.mjs'].map(name => source(fixture, name)), original)
+    assert.throws(() => run('git', ['apply','--check','-'], patch))
+  })
+}
+
+test('file ownership, approval and revision checks hold even with automatic text handling', async t => {
+  const { left, right } = await pair(t, 'session', false)
+  const files = [{ name: 'x.js', text: 'local-only' }, { name: 'y.js', text: 'shared' }]
+  const requestWithFiles = { op: 'startGoal', ...request, files }
+  assert.throws(() => callTool(left, 'bridge_create_plan', requestWithFiles))
+  const items = [{ ...task('A'), file: 'x.js' }, { ...task('B','peer'), file: 'y.js' }]
+  for (const file of ['x.js','other.js']) {
+    left.goal(requestWithFiles)
+    reply(left, { tasks: [items[0], { ...items[1], file }] })
+    assert.equal(view(left).state, 'failed')
+  }
+  left.options.auto = true
+  left.goal(requestWithFiles)
+  reply(left, { tasks: items })
+  const step = view(left).steps[2]
+  assert.equal(step.state, 'confirm')
+  assert.ok(!step.preview.includes('local-only'))
+  assert.ok(step.preview.includes('shared'))
+  await left.tick()
+  assert.equal(right.store.visible().length, 0)
+  reply(left, { result: '변경', edit: { base: 'wrong', before: 'local-only', after: 'changed' } })
+  assert.equal(view(left).state, 'failed')
+  assert.equal(left.store.task(step.ref).state, 'failed')
+  assert.equal(inbox(left).length, 0)
+})
+
+test('unverified text and invalid proposed prerequisites cannot complete a goal', async t => {
+  const { left, right } = await pair(t, 'session', false)
+  begin(left)
+  reply(left, { result: '화면' })
+  await deliver(left, right, { result: '서버' })
+  reply(left, { verdict: 'pass', result: '근거 없음' })
+  assert.equal(view(left).state, 'failed')
+  begin(left)
+  reply(left, { question: '새 작업' })
+  reply(left, { add: task('C','peer',['B']) })
+  assert.equal(view(left).state, 'failed')
+  assert.match(view(left).result, /순환/)
+  assert.equal(right.store.visible().length, 1)
 })

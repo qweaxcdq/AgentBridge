@@ -16,6 +16,7 @@ const help = [
   '  node bridge.mjs mcp [--demo]           기존 AI 클라이언트용 stdio MCP',
   '  --ui 4780                              로컬 화면 포트 (데모 반대편은 +1)',
   '  --agent codex|claude|ollama|session|demo   데모에서는 두 번째 기기에 적용',
+  '  --both                                 로컬 데모에서 양쪽 모두 지정한 내장 AI 사용',
   '  --model 이름                           로컬 Ollama 모델',
   '  --skills API,테스트                    허용 기기에 알릴 작업 분야 (최대 8개)',
   '  --auto                                 Ollama 또는 데모에서만 자동 처리',
@@ -40,7 +41,7 @@ async function main() {
       ui: { type: 'string', default: '4780' }, agent: { type: 'string' },
       model: { type: 'string' }, thread: { type: 'string' },
       skills: { type: 'string' },
-      auto: { type: 'boolean' }, demo: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }
+      auto: { type: 'boolean' }, both: { type: 'boolean' }, demo: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }
     }
   })
   const [cmd] = positionals
@@ -49,6 +50,9 @@ async function main() {
   const port = Number(v.ui)
   if (!Number.isInteger(port) || port < 1024 || port > 65534) throw new Error('화면 포트 범위를 확인하세요.')
   const dir = join(homedir(), '.agentbridge')
+  if (v.both && (cmd !== 'demo' || !['codex','claude','ollama'].includes(v.agent))) {
+    throw new Error('--both는 demo에서 --agent codex, claude, ollama 중 하나와 함께 사용하세요.')
+  }
   if (cmd === 'mcp') {
     if (!v.demo) mkdirSync(dir, { recursive: true, mode: 0o700 })
     return mcp(port, v.demo ? 'demo' : toolKey(dir))
@@ -83,7 +87,7 @@ async function main() {
     const b = { id: 'nova', name: 'Nova', ip: '127.0.0.1', port: 0 }
     const demoKey = secret()
     const left = new Bridge({ self: a, peers: [b], demoKey }, {
-      agent: 'demo', auto: false, otherPort: port + 1
+      ...(v.both ? options : { agent: 'demo', auto: false }), otherPort: port + 1
     })
     const right = new Bridge({ self: b, peers: [a], demoKey }, {
       ...options, auto: agent === 'demo' || options.auto, otherPort: port
@@ -96,10 +100,10 @@ async function main() {
     handles.push(await serve(left, port, keys, 650))
     handles.push(await serve(right, port + 1, keys, 650))
     if (agent === 'demo') left.send({ peer: b.id, project: '연결 테스트', prompt: 'Atlas에서 Nova까지 응답을 확인하고 있어요.' })
-    right.send({ peer: a.id, project: '샘플 프로젝트', prompt: '로그인 API의 테스트 항목을 세 가지 제안해 줘.' })
+    if (!v.both) right.send({ peer: a.id, project: '샘플 프로젝트', prompt: '로그인 API의 테스트 항목을 세 가지 제안해 줘.' })
     await Promise.all([left.tick(), right.tick()])
     console.log('로컬 데모 · 종료 시 기록이 사라집니다. 종료 Ctrl+C')
-    console.log('Atlas · 수신 승인 연습', url(port))
+    console.log('Atlas · ' + (v.both ? agent : '수신 승인 연습'), url(port))
     console.log('Nova  · ' + agent, url(port + 1))
   }
 }

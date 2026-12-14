@@ -65,6 +65,14 @@
       <div class="heading"><h2 id="compose-title">작업 보내기</h2><button type="button" class="close" aria-label="닫기">×</button></div>
       <label><span id="recipient-label">받는 기기</span><select id="recipient" required></select></label>
       <label>프로젝트<input id="project" required maxlength="48" placeholder="예) 공동 웹 서비스"></label>
+      <div id="source-options" hidden>
+        <label>작업 방식<select id="source-type">
+          <option value="text">텍스트 결과 만들기</option>
+          <option value="example">로그인 예제 파일 두 개 수정</option>
+          <option value="files">내 파일 두 개로 패치 만들기</option>
+        </select></label>
+        <label id="pick-files" hidden>UTF-8 파일 두 개 · 각각 2,000자 이내<input type="file" multiple id="sources"></label>
+      </div>
       <label><span id="prompt-label">작업 요청</span><textarea id="prompt" rows="6" required maxlength="8000" placeholder="필요한 맥락과 원하는 결과를 적어 주세요."></textarea></label>
       <button type="button" id="example" hidden>로그인 예시 채우기</button>
       <p id="context"></p>

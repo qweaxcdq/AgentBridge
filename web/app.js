@@ -144,15 +144,30 @@ function compose(prev, goal = false) {
   $('#recipient').replaceChildren(...choices.map(p => new Option(p.name + (p.online ? '' : ' (연결 대기)'), p.id)))
   $('#recipient').value = prev?.peer || $('#target').value
   $('#recipient').disabled = Boolean(prev)
+  $('#source-options').hidden = !goal
+  $('#sources').required = false
   $('#project').value = prev?.project || ''
   $('#project').readOnly = Boolean(prev)
   $('#context').textContent = prev ? '상대 에이전트에 직전 요청과 답변을 함께 전달해요.' : '공유 가능한 내용만 보내세요. 연결이 끊기면 재연결 후 자동 전송돼요.'
-  if (goal) $('#context').textContent = goalNotice()
+  if (goal) sourceOptions()
   $('#compose').showModal()
   $(prev ? '#prompt' : '#project').focus()
 }
 
-function goalNotice() {
+function sourceOptions() {
+  const peer = data.peers.find(p => p.id === $('#recipient').value)
+  const type = $('#source-type')
+  const demo = data.agent === 'demo' || peer?.agent === 'demo'
+  type.querySelector('[value=files]').disabled = demo
+  if (type.value === 'files' && demo) type.value = 'text'
+  $('#pick-files').hidden = type.value !== 'files'
+  $('#sources').required = type.value === 'files'
+  $('#context').textContent = goalNotice(type.value !== 'text')
+  if (type.value === 'example' && !$('#prompt').value) $('#example').click()
+}
+
+function goalNotice(files) {
+  if (files) return '파일 두 개의 원문과 목표를 이 기기의 AI에 전달하고 작업함에 저장해요. 상대 기기로 보내기 전 요청 원문을 확인하세요. 최대 20회 호출하며, 원본 수정과 코드 실행은 하지 않아요.'
   if (data.agent === 'demo' && data.peers.every(p => p.agent === 'demo')) {
     return '예시 응답으로 계획, 분담, 검증을 진행해요. 로그인 예시에서는 질문과 부분 수정까지 볼 수 있어요.'
   }
@@ -245,14 +260,36 @@ function goalStatus(goal) {
 function goalDetail(pane, goal) {
   const { id, steps, state } = goal
   const meta = el('div', null, 'meta')
-  meta.append(status(goalStatus(goal)), el('span', '텍스트 협업'), el('span', data.self.name + ' ↔ ' + nameOf(goal.peer)))
+  meta.append(status(goalStatus(goal)), el('span', goal.files ? '파일 협업' : '텍스트 협업'), el('span', data.self.name + ' ↔ ' + nameOf(goal.peer)))
   pane.append(meta, el('h2', goal.project), el('p', goal.prompt, 'goal-prompt'))
+  if (goal.files) pane.append(el('p', goal.files.join(' · ') + ' · 원본 유지', 'hint'))
   if (goal.result) {
     const result = el('div', null, 'result')
     result.append(el('h3', state === 'done' ? '통합 결과' : '처리 안내'), el('div', goal.result, 'message'))
+    if (state === 'done' && goal.files) {
+      const preview = button('변경안 확인', async () => {
+        try {
+          const { patch } = await api('patch', { id })
+          const download = button('Git 패치 내려받기', () => {
+            const link = el('a')
+            link.href = URL.createObjectURL(new Blob([patch], { type: 'text/x-diff' }))
+            link.download = 'bridge-' + id.slice(0, 8) + '.patch'
+            link.click()
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+          }, 'primary')
+          const diff = el('pre', null, 'message')
+          for (const line of patch.slice(0, -1).split('\n')) {
+            const style = line.startsWith('diff ') ? 'filename' : line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : ''
+            diff.append(el('span', line + '\n', style))
+          }
+          preview.replaceWith(diff, download)
+        } catch (err) { notify(err.message) }
+      })
+      result.append(el('p', '코드를 실행하지 않았어요. 원본과 변경 내용을 대조한 뒤 적용하세요.', 'hint'), preview)
+    }
     pane.append(result)
   }
-  if (state === 'pending') pane.append(el('p', goalNotice(), 'hint'))
+  if (state === 'pending') pane.append(el('p', goalNotice(goal.files), 'hint'))
   const list = el('ol', null, 'steps')
   for (const step of steps) {
     const item = el('li')
@@ -262,7 +299,7 @@ function goalDetail(pane, goal) {
     row.append(el('strong', tag + step.title), status(step.state))
     const wait = step.dependsOn.length ? ' · ' + step.dependsOn.join(', ') + ' 이후' : ''
     const attempt = step.attempt > 1 ? ' · ' + step.attempt + '차' : step.answer ? ' · 질문 후 계속' : ''
-    item.append(row, el('small', name + wait + attempt, 'hint'))
+    item.append(row, el('small', name + (step.file ? ' · ' + step.file : '') + wait + attempt, 'hint'))
     if (step.output) {
       const result = el('details')
       result.append(el('summary', step.id === 'check' ? '검증 근거' : '결과 보기'), el('p', step.output, 'message'))
@@ -354,18 +391,39 @@ async function refresh() {
 }
 $('#new').onclick = () => compose()
 $('#collaborate').onclick = () => compose(null, true)
+$('#source-type').onchange = sourceOptions
+$('#recipient').onchange = () => { if (!$('#source-options').hidden) sourceOptions() }
 $('#example').onclick = () => {
   $('#project').value ||= '로그인 설계'
-  $('#prompt').value = '로그인 성공 시 홈 이동, 비밀번호 오류 시 안내를 위한 공통 명세와 화면 동작, 서버 테스트 사례를 작성하고 서로 일치하는지 확인해 줘.'
+  $('#prompt').value = $('#source-type').value === 'example'
+    ? '로그인 실패 시 서버와 화면 모두 message 필드를 쓰도록 두 파일을 수정해 줘. 성공 시 홈 이동은 유지해 줘.'
+    : '로그인 성공 시 홈 이동, 비밀번호 오류 시 안내를 위한 공통 명세와 화면 동작, 서버 테스트 사례를 작성하고 서로 일치하는지 확인해 줘.'
   $('#prompt').focus()
 }
 $('#devices').onclick = () => $('#manage').showModal()
 $('#target').onchange = route
-$('#form').onsubmit = e => {
+$('#form').onsubmit = async e => {
   e.preventDefault()
   const op = $('#form').dataset.op
   const body = op === 'startGoal' ? { goal: $('#prompt').value } : { parent, prompt: $('#prompt').value }
-  act(op, { peer: $('#recipient').value, project: $('#project').value, ...body })
+  const peer = $('#recipient').value, project = $('#project').value
+  if (op === 'startGoal' && $('#source-type').value === 'example') body.example = true
+  if (op === 'startGoal' && $('#source-type').value === 'files') {
+    const files = [...$('#sources').files]
+    if (files.length !== 2 || files.some(f => f.size > 8000)) {
+      $('#compose .error').textContent = '2,000자 이내의 작은 파일 두 개를 선택하세요.'
+      return
+    }
+    try {
+      const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+      body.files = await Promise.all(files.map(async f => ({ name: f.name, text: utf8.decode(await f.arrayBuffer()) })))
+    } catch {
+      $('#compose .error').textContent = 'UTF-8 텍스트 파일을 확인하세요.'
+      return
+    }
+    if (!$('#compose').open) return
+  }
+  act(op, { peer, project, ...body })
 }
 for (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close()
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => { filter = b.dataset.filter; tasks() }

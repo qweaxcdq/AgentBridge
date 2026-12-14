@@ -75,6 +75,11 @@ summary{color:var(--accent);font-size:14px;cursor:pointer}
 .result{padding:18px 20px;background:#f3f6f5;border-radius:12px;margin-bottom:22px}
 .result h3{font-size:14px;color:var(--accent)}
 .result .message{margin:6px 0 0;font-size:15px}
+.result button,#example{margin:10px 0}
+.result pre.message{font:13px/1.6 ui-monospace,monospace;background:white;padding:12px;border-radius:8px}
+.filename{font-weight:bold}
+.added{background:#dcf7e9;color:#105842}
+.removed{background:#fce5e5;color:#85292c}
 .goal-prompt{white-space:pre-wrap;margin:8px 0 16px}
 .steps{list-style:none;margin:0 0 16px;padding:0;counter-reset:phase}
 .steps li{border-top:1px solid var(--line);padding:13px 0 13px 35px;position:relative}
